@@ -45,14 +45,10 @@ export type FavouriteCharacterOption =
 export type EventPreferenceOption = 'Online' | 'Offline';
 
 export interface FanRegistrationPayload {
-  fullName: string;
-  email: string;
-  phoneNumber: string;
-  favouriteCharacter: FavouriteCharacterOption;
-  eventPreference: EventPreferenceOption;
-  reasonToJoin: string;
-  agreedToParticipate: boolean;
-  date: string;
-  submittedAt: string;
-  sourcePortal: 'avengers-doomsday-fan-portal';
+  'Full Name': string;
+  'Email Address': string;
+  'Phone Number': string;
+  'Favourite Character': FavouriteCharacterOption;
+  'Event Preference': EventPreferenceOption;
+  'Why do you want to join?': string;
 }

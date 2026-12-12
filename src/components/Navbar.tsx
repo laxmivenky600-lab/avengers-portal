@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Menu, ShieldAlert, Sparkles, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 
 interface NavLinkItem {
   id: string;
@@ -9,9 +9,8 @@ interface NavLinkItem {
 const NAV_LINKS: NavLinkItem[] = [
   { id: 'home', label: 'Home' },
   { id: 'characters', label: 'Characters' },
-  { id: 'movie-info', label: 'Movie Info' },
-  { id: 'latest-updates', label: 'Latest Updates' },
-  { id: 'fan-event', label: 'Fan Event' },
+  { id: 'event-details', label: 'Event Details' },
+  { id: 'register', label: 'Register' },
 ];
 
 export function Navbar() {
@@ -21,9 +20,9 @@ export function Navbar() {
 
   useEffect(() => {
     const handleScroll = () => {
-      setIsScrolled(window.scrollY > 28);
+      setIsScrolled(window.scrollY > 36);
 
-      const scrollPos = window.scrollY + 140;
+      const scrollPos = window.scrollY + 160;
       for (let i = NAV_LINKS.length - 1; i >= 0; i--) {
         const section = document.getElementById(NAV_LINKS[i].id);
         if (section && section.offsetTop <= scrollPos) {
@@ -47,51 +46,40 @@ export function Navbar() {
   };
 
   return (
-    <header className="sticky top-0 z-50 w-full">
-      {/* Unofficial fan-portal clarity strip */}
-      <div className="bg-gradient-to-r from-[#0a0a0e] via-red-950/60 to-[#0a0a0e] border-b border-red-900/30 px-4 py-1.5 text-center">
-        <p className="inline-flex items-center justify-center gap-1.5 text-[11px] font-medium tracking-wider uppercase text-slate-300/90">
-          <ShieldAlert className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-          <span>
-            Unofficial Fan-Made Information Portal — Not Affiliated with Marvel Studios or Disney
-          </span>
-        </p>
-      </div>
-
-      {/* Main sticky nav */}
+    <header className="fixed top-0 inset-x-0 z-50 w-full">
       <nav
         aria-label="Primary Navigation"
-        className={`transition-all duration-300 border-b ${
+        className={`transition-all duration-300 ${
           isScrolled
-            ? 'bg-[#07070a]/92 backdrop-blur-xl border-slate-700/40 shadow-[0_10px_40px_rgba(0,0,0,0.75)]'
-            : 'bg-[#07070a]/75 backdrop-blur-md border-white/10'
+            ? 'bg-[#070908]/88 backdrop-blur-xl border-b border-white/10 shadow-[0_12px_36px_rgba(0,0,0,0.7)]'
+            : 'bg-gradient-to-b from-black/60 via-black/25 to-transparent border-b border-transparent'
         }`}
       >
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-          {/* Logo */}
+        <div className="mx-auto flex max-w-7xl items-center justify-between px-5 py-4 sm:px-6 lg:px-8">
+          {/* Brand */}
           <a
             href="#home"
             onClick={(e) => {
               e.preventDefault();
               scrollToSection('home');
             }}
-            className="group flex items-center gap-2.5 focus:outline-none"
+            className="group flex items-center gap-3 focus:outline-none"
           >
-            <span className="flex h-8 w-8 items-center justify-center rounded-md bg-gradient-to-br from-red-700 via-red-900 to-zinc-900 border border-amber-400/40 shadow-[0_0_14px_rgba(220,38,38,0.45)] transition-transform duration-300 group-hover:scale-105">
-              <span className="font-display text-sm font-black text-amber-300">A</span>
+            <span className="flex h-8 w-8 items-center justify-center rounded border border-[#7ca38b]/45 bg-[#0f1512]/80 text-[#b8cec0] transition-colors duration-300 group-hover:border-[#9cb8a6] group-hover:text-white">
+              <span className="font-display text-sm font-bold">A</span>
             </span>
             <div className="flex flex-col">
-              <span className="font-display text-sm sm:text-base font-extrabold tracking-[0.16em] text-transparent bg-clip-text bg-gradient-to-r from-slate-100 via-slate-200 to-amber-200">
+              <span className="font-display text-sm sm:text-base font-bold tracking-[0.18em] text-slate-100">
                 AVENGERS: DOOMSDAY
               </span>
-              <span className="text-[10px] font-semibold tracking-[0.28em] text-red-400/90 uppercase">
+              <span className="text-[10px] font-medium tracking-[0.26em] text-[#8fad9b] uppercase">
                 Fan Portal
               </span>
             </div>
           </a>
 
-          {/* Desktop links */}
-          <div className="hidden lg:flex items-center gap-1">
+          {/* Desktop 4-Item Navigation */}
+          <div className="hidden md:flex items-center gap-2">
             {NAV_LINKS.map((item) => {
               const isActive = activeSection === item.id;
               return (
@@ -102,15 +90,13 @@ export function Navbar() {
                     e.preventDefault();
                     scrollToSection(item.id);
                   }}
-                  className={`relative px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.14em] transition-colors duration-200 ${
-                    isActive
-                      ? 'text-white'
-                      : 'text-slate-300/80 hover:text-white'
+                  className={`relative px-4 py-2 text-xs font-semibold uppercase tracking-[0.18em] transition-colors duration-200 ${
+                    isActive ? 'text-white' : 'text-slate-300/80 hover:text-white'
                   }`}
                 >
                   {item.label}
                   <span
-                    className={`absolute inset-x-3.5 -bottom-0.5 h-[2px] rounded-full bg-gradient-to-r from-red-500 via-amber-400 to-red-500 transition-transform duration-300 origin-center ${
+                    className={`absolute inset-x-4 -bottom-0.5 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#8eb39c] to-transparent transition-transform duration-300 origin-center ${
                       isActive ? 'scale-x-100' : 'scale-x-0'
                     }`}
                   />
@@ -119,39 +105,27 @@ export function Navbar() {
             })}
           </div>
 
-          {/* Desktop CTA + Mobile Toggle */}
-          <div className="flex items-center gap-3">
-            <a
-              href="#fan-event"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToSection('fan-event');
-              }}
-              className="hidden sm:inline-flex items-center gap-2 rounded-md bg-gradient-to-r from-red-700 via-red-600 to-red-800 px-4 py-2 text-xs font-bold uppercase tracking-[0.14em] text-white border border-red-400/40 shadow-[0_0_20px_rgba(220,38,38,0.4)] transition-all duration-300 hover:shadow-[0_0_28px_rgba(239,68,68,0.65)] hover:-translate-y-0.5 hover:border-amber-300/60"
-            >
-              <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-              <span>JOIN THE FAN EVENT</span>
-            </a>
-
-            <button
-              type="button"
-              onClick={() => setMobileOpen((prev) => !prev)}
-              aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              aria-expanded={mobileOpen}
-              className="inline-flex lg:hidden items-center justify-center rounded-md border border-slate-700/70 bg-zinc-900/90 p-2 text-slate-200 hover:border-red-500/60 hover:text-white transition-colors"
-            >
-              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
-          </div>
+          {/* Mobile Menu Toggle */}
+          <button
+            type="button"
+            onClick={() => setMobileOpen((prev) => !prev)}
+            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-expanded={mobileOpen}
+            className="inline-flex md:hidden items-center justify-center rounded-md border border-white/15 bg-[#0c100e]/85 p-2 text-slate-200 hover:border-[#7ca38b]/60 hover:text-white transition-colors"
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
         </div>
 
         {/* Mobile Drawer */}
         <div
-          className={`lg:hidden overflow-hidden transition-all duration-300 ease-in-out ${
-            mobileOpen ? 'max-h-96 border-t border-slate-800/80 opacity-100' : 'max-h-0 opacity-0'
+          className={`md:hidden overflow-hidden transition-all duration-300 ease-in-out ${
+            mobileOpen
+              ? 'max-h-72 border-t border-white/10 bg-[#070908]/95 backdrop-blur-xl opacity-100'
+              : 'max-h-0 opacity-0'
           }`}
         >
-          <div className="bg-[#09090d]/98 px-4 py-4 space-y-1.5">
+          <div className="px-5 py-4 space-y-1.5">
             {NAV_LINKS.map((item) => {
               const isActive = activeSection === item.id;
               return (
@@ -162,29 +136,16 @@ export function Navbar() {
                     e.preventDefault();
                     scrollToSection(item.id);
                   }}
-                  className={`block rounded-md px-3.5 py-2.5 text-xs font-semibold uppercase tracking-[0.16em] transition-colors ${
+                  className={`block rounded-md px-3.5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] transition-colors ${
                     isActive
-                      ? 'bg-red-950/60 text-white border-l-2 border-red-500'
-                      : 'text-slate-300 hover:bg-zinc-900 hover:text-white'
+                      ? 'bg-[#19241e] text-white border-l-2 border-[#7ca38b]'
+                      : 'text-slate-300 hover:bg-white/5 hover:text-white'
                   }`}
                 >
                   {item.label}
                 </a>
               );
             })}
-            <div className="pt-2">
-              <a
-                href="#fan-event"
-                onClick={(e) => {
-                  e.preventDefault();
-                  scrollToSection('fan-event');
-                }}
-                className="flex w-full items-center justify-center gap-2 rounded-md bg-gradient-to-r from-red-700 to-red-800 px-4 py-3 text-xs font-bold uppercase tracking-[0.16em] text-white border border-red-400/40 shadow-[0_0_18px_rgba(220,38,38,0.4)]"
-              >
-                <Sparkles className="h-3.5 w-3.5 text-amber-300" />
-                <span>JOIN THE FAN EVENT</span>
-              </a>
-            </div>
           </div>
         </div>
       </nav>

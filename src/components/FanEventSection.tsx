@@ -6,24 +6,19 @@ import {
   Mail,
   MapPin,
   Phone,
-  Radio,
   Send,
   Shield,
-  Sparkles,
   User,
   Users,
   Video,
-  Webhook,
 } from 'lucide-react';
-import {
-  isWebhookConfigured,
-  submitRegistrationToWebhook,
-} from '../config/webhook';
+import { submitRegistrationToWebhook } from '../config/webhook';
 import type {
   EventPreferenceOption,
   FanRegistrationPayload,
   FavouriteCharacterOption,
 } from '../types/portal';
+import type { EventLocationCity } from './EventDetailsSection';
 import { Reveal } from './Reveal';
 
 const CHARACTER_OPTIONS: FavouriteCharacterOption[] = [
@@ -35,11 +30,19 @@ const CHARACTER_OPTIONS: FavouriteCharacterOption[] = [
   'Other',
 ];
 
+const LOCATION_OPTIONS: EventLocationCity[] = [
+  'Hyderabad',
+  'Bengaluru',
+  'Guntur',
+  'Vijayawada',
+];
+
 interface FormValues {
   fullName: string;
   email: string;
   phoneNumber: string;
   favouriteCharacter: FavouriteCharacterOption;
+  eventLocation: EventLocationCity | '';
   eventPreference: EventPreferenceOption;
   reasonToJoin: string;
   agreedToParticipate: boolean;
@@ -49,6 +52,7 @@ type FormErrors = Partial<Record<keyof FormValues, string>>;
 
 interface FanEventSectionProps {
   preselectedCharacter?: FavouriteCharacterOption | null;
+  preselectedLocation?: EventLocationCity | null;
 }
 
 const INITIAL_VALUES: FormValues = {
@@ -56,6 +60,7 @@ const INITIAL_VALUES: FormValues = {
   email: '',
   phoneNumber: '',
   favouriteCharacter: 'Doctor Doom',
+  eventLocation: '',
   eventPreference: 'Online',
   reasonToJoin: '',
   agreedToParticipate: false,
@@ -85,6 +90,10 @@ function validateForm(values: FormValues): FormErrors {
     errors.phoneNumber = 'Please enter a valid phone number (7 to 15 digits).';
   }
 
+  if (!values.eventLocation) {
+    errors.eventLocation = 'Please select an Event Location.';
+  }
+
   if (!values.agreedToParticipate) {
     errors.agreedToParticipate = 'Please agree to participate in this fan event before registering.';
   }
@@ -92,14 +101,18 @@ function validateForm(values: FormValues): FormErrors {
   return errors;
 }
 
-export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) {
+export function FanEventSection({
+  preselectedCharacter,
+  preselectedLocation,
+}: FanEventSectionProps) {
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
   const [errors, setErrors] = useState<FormErrors>({});
   const [touched, setTouched] = useState<Partial<Record<keyof FormValues, boolean>>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submittedPayload, setSubmittedPayload] = useState<FanRegistrationPayload | null>(null);
-  const [submissionMode, setSubmissionMode] = useState<'webhook' | 'preview' | null>(null);
+  const [submittedLocation, setSubmittedLocation] = useState<EventLocationCity | null>(null);
+  const [submissionMode, setSubmissionMode] = useState<'webhook' | null>(null);
 
   useEffect(() => {
     if (preselectedCharacter) {
@@ -110,7 +123,15 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
     }
   }, [preselectedCharacter]);
 
-  const webhookReady = isWebhookConfigured();
+  useEffect(() => {
+    if (preselectedLocation) {
+      setValues((prev) => ({
+        ...prev,
+        eventLocation: preselectedLocation,
+      }));
+      setErrors((prev) => ({ ...prev, eventLocation: undefined }));
+    }
+  }, [preselectedLocation]);
 
   const updateField = <K extends keyof FormValues>(field: K, value: FormValues[K]) => {
     const nextValues = { ...values, [field]: value };
@@ -141,6 +162,7 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
       email: true,
       phoneNumber: true,
       favouriteCharacter: true,
+      eventLocation: true,
       eventPreference: true,
       reasonToJoin: true,
       agreedToParticipate: true,
@@ -150,31 +172,26 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
       return;
     }
 
-    const now = new Date();
-    const localDate = [
-      now.getFullYear(),
-      String(now.getMonth() + 1).padStart(2, '0'),
-      String(now.getDate()).padStart(2, '0'),
-    ].join('-');
-
+    const chosenLocation = values.eventLocation as EventLocationCity;
     const payload: FanRegistrationPayload = {
-      fullName: values.fullName.trim(),
-      email: values.email.trim(),
-      phoneNumber: values.phoneNumber.trim(),
-      favouriteCharacter: values.favouriteCharacter,
-      eventPreference: values.eventPreference,
-      reasonToJoin: values.reasonToJoin.trim(),
-      agreedToParticipate: values.agreedToParticipate,
-      date: localDate,
-      submittedAt: now.toISOString(),
-      sourcePortal: 'avengers-doomsday-fan-portal',
+      'Full Name': values.fullName.trim(),
+      'Email Address': values.email.trim(),
+      'Phone Number': values.phoneNumber.trim(),
+      'Favourite Character': values.favouriteCharacter,
+      'Event Preference': values.eventPreference,
+      'Why do you want to join?': values.reasonToJoin.trim(),
     };
 
     setIsSubmitting(true);
     try {
       const result = await submitRegistrationToWebhook(payload);
       setSubmittedPayload(payload);
+      setSubmittedLocation(chosenLocation);
       setSubmissionMode(result.mode);
+      // Clear form state after successful HTTP response
+      setValues(INITIAL_VALUES);
+      setErrors({});
+      setTouched({});
     } catch (err) {
       const message =
         err instanceof Error
@@ -192,31 +209,29 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
     setTouched({});
     setSubmitError(null);
     setSubmittedPayload(null);
+    setSubmittedLocation(null);
     setSubmissionMode(null);
   };
 
   return (
     <section
-      id="fan-event"
-      className="relative py-24 sm:py-28 bg-gradient-to-b from-[#07070a] via-[#11080b] to-[#060608] overflow-hidden"
+      id="register"
+      className="relative py-24 sm:py-28 bg-gradient-to-b from-[#060807] via-[#0a0f0d] to-[#050706] overflow-hidden"
     >
-      {/* Dramatic crimson/gold background glows */}
-      <div className="pointer-events-none absolute -top-24 left-1/4 h-96 w-96 rounded-full bg-red-800/20 blur-[140px]" />
-      <div className="pointer-events-none absolute bottom-0 right-1/4 h-80 w-80 rounded-full bg-amber-600/10 blur-[140px]" />
+      <div className="pointer-events-none absolute -top-24 left-1/3 h-96 w-96 rounded-full bg-[#2a4536]/15 blur-[150px]" />
 
-      <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="relative mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
         <Reveal>
-          <div className="text-center max-w-3xl mx-auto">
-            <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.24em] text-red-400">
-              <Sparkles className="h-3.5 w-3.5 text-amber-400" />
-              Community Gathering
+          <div className="text-center max-w-2xl mx-auto">
+            <span className="text-xs font-semibold uppercase tracking-[0.26em] text-[#8cad99]">
+              Event Pass
             </span>
-            <h2 className="mt-2 font-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-[0.06em] text-white">
-              JOIN THE <span className="text-red-500">FAN EVENT</span>
+            <h2 className="mt-2 font-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[0.06em] text-white">
+              REGISTER FOR THE EVENT
             </h2>
             <p className="mt-3 text-sm sm:text-base text-slate-300/85 leading-relaxed">
-              Reserve your spot for our unofficial Avengers: Doomsday community celebration—connect
-              with fellow fans online or at a local meetup.
+              Submit your details below to reserve your place in our unofficial Avengers: Doomsday
+              fan celebration.
             </p>
           </div>
         </Reveal>
@@ -224,140 +239,123 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
         <div className="divider-metallic my-12" />
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Event Overview Column */}
+          {/* Left Summary Column */}
           <Reveal className="lg:col-span-5 space-y-6">
-            <div className="rounded-2xl border border-slate-800/90 bg-gradient-to-b from-zinc-900/90 to-[#09090d] p-6 sm:p-8 shadow-[0_16px_45px_rgba(0,0,0,0.55)]">
-              <div className="inline-flex items-center gap-2 rounded-full border border-red-500/35 bg-red-950/50 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-red-300">
-                <Radio className="h-3.5 w-3.5 text-red-400" />
-                Fan Event Highlights
-              </div>
+            <div className="rounded-2xl border border-white/10 bg-gradient-to-b from-[#111614] to-[#080a09] p-6 sm:p-8 shadow-[0_16px_45px_rgba(0,0,0,0.55)]">
+              <span className="inline-block rounded border border-[#7ca38b]/35 bg-[#15201a] px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#b4cbbd]">
+                Attendance Formats
+              </span>
 
               <h3 className="mt-4 font-display text-2xl font-bold text-white">
-                Assemble With Fellow Fans
+                Choose Your Experience
               </h3>
               <p className="mt-2.5 text-sm leading-relaxed text-slate-300/85">
-                Whether you tune in from home or join an in-person community screening meetup,
-                registered participants receive event schedules, trivia rounds, and fan showcase
-                invitations.
+                Pick your preferred city (Hyderabad, Bengaluru, Guntur, or Vijayawada) and choose
+                Online or Offline participation.
               </p>
 
               <div className="mt-6 space-y-4">
-                <div className="flex items-start gap-3.5 rounded-xl border border-white/5 bg-white/[0.03] p-4">
-                  <Video className="h-5 w-5 text-amber-300 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-3.5 rounded-xl border border-white/8 bg-white/[0.025] p-4">
+                  <Video className="h-5 w-5 text-[#9cb8a6] shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-sm font-bold text-white">Online Experience</h4>
+                    <h4 className="text-sm font-semibold text-white">Online Session</h4>
                     <p className="mt-1 text-xs text-slate-400 leading-relaxed">
-                      Live countdown stream, multiverse trivia battles, and global fan chat panels.
+                      Watch-along countdown, trivia rounds, and digital community discussion.
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3.5 rounded-xl border border-white/5 bg-white/[0.03] p-4">
-                  <MapPin className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
+                <div className="flex items-start gap-3.5 rounded-xl border border-white/8 bg-white/[0.025] p-4">
+                  <MapPin className="h-5 w-5 text-[#9cb8a6] shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-sm font-bold text-white">Offline Meetup</h4>
+                    <h4 className="text-sm font-semibold text-white">City Meetups (4 Cities)</h4>
                     <p className="mt-1 text-xs text-slate-400 leading-relaxed">
-                      Local fan-organized gathering with cosplay photo moments and watch-party
-                      coordination.
+                      Hyderabad, Bengaluru, Guntur, and Vijayawada fan gatherings with exact venues
+                      announced after confirmation.
                     </p>
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3.5 rounded-xl border border-white/5 bg-white/[0.03] p-4">
+                <div className="flex items-start gap-3.5 rounded-xl border border-white/8 bg-white/[0.025] p-4">
                   <Users className="h-5 w-5 text-slate-300 shrink-0 mt-0.5" />
                   <div>
-                    <h4 className="text-sm font-bold text-white">Community First</h4>
+                    <h4 className="text-sm font-semibold text-white">Confirmation Email</h4>
                     <p className="mt-1 text-xs text-slate-400 leading-relaxed">
-                      100% unofficial fan-run event. Respectful, spoiler-conscious participation for
-                      all attendees.
+                      Once registered, confirmation details are sent to your provided email
+                      address.
                     </p>
                   </div>
                 </div>
-              </div>
-
-              {/* n8n Integration Readiness Status */}
-              <div className="mt-6 rounded-xl border border-slate-700/70 bg-zinc-950/90 p-4">
-                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-200">
-                  <Webhook className="h-4 w-4 text-amber-400" />
-                  <span>n8n Webhook Integration</span>
-                </div>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
-                  {webhookReady ? (
-                    <>
-                      Live n8n webhook connected — registrations are dispatched directly via HTTP{' '}
-                      <code className="text-emerald-300">POST</code> JSON.
-                    </>
-                  ) : (
-                    <>
-                      Structured JSON <code className="text-amber-300">POST</code> payload ready.
-                      Set <code className="text-amber-300">VITE_N8N_WEBHOOK_URL</code> or edit{' '}
-                      <code className="text-amber-300">src/config/webhook.ts</code> to connect your
-                      live n8n workflow.
-                    </>
-                  )}
-                </p>
               </div>
             </div>
           </Reveal>
 
           {/* Right Registration Form Column */}
-          <Reveal delayMs={100} className="lg:col-span-7">
-            <div className="relative rounded-2xl border border-red-500/35 bg-gradient-to-b from-zinc-900/95 via-[#0c0c11] to-[#08080b] p-6 sm:p-9 shadow-[0_20px_60px_rgba(0,0,0,0.75)]">
-              {/* Top subtle metallic highlight */}
-              <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-amber-400/70 to-transparent" />
+          <Reveal delayMs={90} className="lg:col-span-7">
+            <div className="relative rounded-2xl border border-white/15 bg-gradient-to-b from-[#121715] via-[#0c100e] to-[#080a09] p-6 sm:p-9 shadow-[0_20px_60px_rgba(0,0,0,0.72)]">
+              <div className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-[#8eb39c]/65 to-transparent" />
 
               {submittedPayload ? (
                 <div className="py-8 text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-emerald-400/40 bg-emerald-950/60 shadow-[0_0_30px_rgba(16,185,129,0.25)]">
-                    <CheckCircle2 className="h-8 w-8 text-emerald-400" />
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border border-[#7ca38b]/50 bg-[#14231b]">
+                    <CheckCircle2 className="h-8 w-8 text-[#9cb8a6]" />
                   </div>
 
-                  <h3 className="mt-6 font-display text-2xl sm:text-3xl font-extrabold text-white">
+                  <h3 className="mt-6 font-display text-2xl sm:text-3xl font-bold text-white">
                     Registration Successful! Welcome to the Avengers Fan Event.
                   </h3>
 
                   <p className="mt-3 text-sm text-slate-300 max-w-lg mx-auto">
-                    Thank you, <span className="font-semibold text-white">{submittedPayload.fullName}</span>.
-                    Your registration details have been recorded
+                    Thank you,{' '}
+                    <span className="font-semibold text-white">
+                      {submittedPayload['Full Name']}
+                    </span>
+                    . Your registration details have been recorded
                     {submissionMode === 'webhook'
                       ? ' and delivered to the event webhook.'
-                      : ' (local preview mode — configure N8N_WEBHOOK_URL in src/config/webhook.ts to dispatch live HTTP POST requests).'}
+                      : '.'}
                   </p>
 
-                  {/* Structured payload confirmation preview */}
-                  <div className="mt-7 rounded-xl border border-slate-800 bg-zinc-950/80 p-5 text-left text-xs sm:text-sm space-y-2 max-w-lg mx-auto">
+                  {/* Structured confirmation summary */}
+                  <div className="mt-7 rounded-xl border border-white/10 bg-[#070908]/90 p-5 text-left text-xs sm:text-sm space-y-2.5 max-w-lg mx-auto">
                     <div className="flex justify-between gap-4 border-b border-white/5 pb-2">
                       <span className="text-slate-400">Email</span>
-                      <span className="font-medium text-slate-100">{submittedPayload.email}</span>
+                      <span className="font-medium text-slate-100">
+                        {submittedPayload['Email Address']}
+                      </span>
                     </div>
                     <div className="flex justify-between gap-4 border-b border-white/5 pb-2">
                       <span className="text-slate-400">Phone</span>
                       <span className="font-medium text-slate-100">
-                        {submittedPayload.phoneNumber}
+                        {submittedPayload['Phone Number']}
                       </span>
                     </div>
+                    {submittedLocation && (
+                      <div className="flex justify-between gap-4 border-b border-white/5 pb-2">
+                        <span className="text-slate-400">Event Location</span>
+                        <span className="font-semibold text-[#b4cbbd]">
+                          {submittedLocation}
+                        </span>
+                      </div>
+                    )}
                     <div className="flex justify-between gap-4 border-b border-white/5 pb-2">
                       <span className="text-slate-400">Favourite Character</span>
-                      <span className="font-semibold text-amber-300">
-                        {submittedPayload.favouriteCharacter}
-                      </span>
-                    </div>
-                    <div className="flex justify-between gap-4 border-b border-white/5 pb-2">
-                      <span className="text-slate-400">Event Preference</span>
-                      <span className="font-semibold text-red-300">
-                        {submittedPayload.eventPreference}
+                      <span className="font-semibold text-[#b4cbbd]">
+                        {submittedPayload['Favourite Character']}
                       </span>
                     </div>
                     <div className="flex justify-between gap-4">
-                      <span className="text-slate-400">Submission Date</span>
-                      <span className="font-medium text-slate-100">{submittedPayload.date}</span>
+                      <span className="text-slate-400">Event Preference</span>
+                      <span className="font-semibold text-white">
+                        {submittedPayload['Event Preference']}
+                      </span>
                     </div>
                   </div>
 
                   <button
                     type="button"
                     onClick={resetRegistration}
-                    className="mt-7 inline-flex items-center justify-center rounded-md border border-slate-600/80 bg-zinc-900 px-6 py-3 text-xs font-bold uppercase tracking-[0.15em] text-slate-200 hover:border-amber-400/60 hover:text-white transition-colors cursor-pointer"
+                    className="mt-7 inline-flex items-center justify-center rounded-md border border-white/20 bg-white/[0.04] px-6 py-3 text-xs font-bold uppercase tracking-[0.16em] text-slate-200 hover:border-[#7ca38b]/60 hover:text-white transition-colors cursor-pointer"
                   >
                     Register Another Participant
                   </button>
@@ -366,25 +364,25 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
                 <form onSubmit={handleSubmit} noValidate className="space-y-6">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-4">
                     <div>
-                      <h3 className="font-heading text-2xl font-bold uppercase tracking-wide text-white">
+                      <h3 className="font-heading text-2xl font-semibold uppercase tracking-wide text-white">
                         Fan Event Registration
                       </h3>
                       <p className="text-xs text-slate-400 mt-0.5">
-                        Fields marked with <span className="text-red-400">*</span> are required.
+                        Fields marked with <span className="text-[#9cb8a6]">*</span> are required.
                       </p>
                     </div>
-                    <Shield className="h-6 w-6 text-red-500/80" />
+                    <Shield className="h-6 w-6 text-[#7ca38b]/80" />
                   </div>
 
                   {submitError && (
                     <div
                       role="alert"
-                      className="flex items-start gap-3 rounded-lg border border-red-500/60 bg-red-950/60 p-4 text-sm text-red-100"
+                      className="flex items-start gap-3 rounded-lg border border-rose-500/50 bg-rose-950/50 p-4 text-sm text-rose-100"
                     >
-                      <AlertCircle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
+                      <AlertCircle className="h-5 w-5 text-rose-300 shrink-0 mt-0.5" />
                       <div>
                         <p className="font-semibold">Registration Could Not Be Completed</p>
-                        <p className="mt-0.5 text-xs text-red-200/90">{submitError}</p>
+                        <p className="mt-0.5 text-xs text-rose-200/90">{submitError}</p>
                       </div>
                     </div>
                   )}
@@ -393,9 +391,9 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
                   <div>
                     <label
                       htmlFor="fullName"
-                      className="block text-xs font-bold uppercase tracking-[0.14em] text-slate-200 mb-2"
+                      className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-200 mb-2"
                     >
-                      Full Name <span className="text-red-400">*</span>
+                      Full Name <span className="text-[#9cb8a6]">*</span>
                     </label>
                     <div className="relative">
                       <User className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -405,20 +403,20 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
                         type="text"
                         required
                         autoComplete="name"
-                        placeholder="e.g., Natasha Romanoff"
+                        placeholder="e.g., Rahul Kumar"
                         value={values.fullName}
                         onChange={(e) => updateField('fullName', e.target.value)}
                         onBlur={() => handleBlur('fullName')}
                         aria-invalid={Boolean(errors.fullName)}
-                        className={`w-full rounded-lg border bg-zinc-950/90 py-3 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all ${
+                        className={`w-full rounded-lg border bg-[#070908] py-3 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all ${
                           errors.fullName
-                            ? 'border-red-500 focus:ring-red-500/30'
-                            : 'border-slate-700/80 focus:border-amber-400/70 focus:ring-amber-400/20'
+                            ? 'border-rose-500 focus:ring-rose-500/25'
+                            : 'border-white/15 focus:border-[#7ca38b] focus:ring-[#7ca38b]/20'
                         }`}
                       />
                     </div>
                     {errors.fullName && (
-                      <p className="mt-1.5 text-xs text-red-400">{errors.fullName}</p>
+                      <p className="mt-1.5 text-xs text-rose-300">{errors.fullName}</p>
                     )}
                   </div>
 
@@ -427,9 +425,9 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
                     <div>
                       <label
                         htmlFor="email"
-                        className="block text-xs font-bold uppercase tracking-[0.14em] text-slate-200 mb-2"
+                        className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-200 mb-2"
                       >
-                        Email Address <span className="text-red-400">*</span>
+                        Email Address <span className="text-[#9cb8a6]">*</span>
                       </label>
                       <div className="relative">
                         <Mail className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -439,29 +437,29 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
                           type="email"
                           required
                           autoComplete="email"
-                          placeholder="fan@example.com"
+                          placeholder="name@example.com"
                           value={values.email}
                           onChange={(e) => updateField('email', e.target.value)}
                           onBlur={() => handleBlur('email')}
                           aria-invalid={Boolean(errors.email)}
-                          className={`w-full rounded-lg border bg-zinc-950/90 py-3 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all ${
+                          className={`w-full rounded-lg border bg-[#070908] py-3 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all ${
                             errors.email
-                              ? 'border-red-500 focus:ring-red-500/30'
-                              : 'border-slate-700/80 focus:border-amber-400/70 focus:ring-amber-400/20'
+                              ? 'border-rose-500 focus:ring-rose-500/25'
+                              : 'border-white/15 focus:border-[#7ca38b] focus:ring-[#7ca38b]/20'
                           }`}
                         />
                       </div>
                       {errors.email && (
-                        <p className="mt-1.5 text-xs text-red-400">{errors.email}</p>
+                        <p className="mt-1.5 text-xs text-rose-300">{errors.email}</p>
                       )}
                     </div>
 
                     <div>
                       <label
                         htmlFor="phoneNumber"
-                        className="block text-xs font-bold uppercase tracking-[0.14em] text-slate-200 mb-2"
+                        className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-200 mb-2"
                       >
-                        Phone Number <span className="text-red-400">*</span>
+                        Phone Number <span className="text-[#9cb8a6]">*</span>
                       </label>
                       <div className="relative">
                         <Phone className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
@@ -471,55 +469,97 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
                           type="tel"
                           required
                           autoComplete="tel"
-                          placeholder="+1 (555) 234-5678"
+                          placeholder="+91 98765 43210"
                           value={values.phoneNumber}
                           onChange={(e) => updateField('phoneNumber', e.target.value)}
                           onBlur={() => handleBlur('phoneNumber')}
                           aria-invalid={Boolean(errors.phoneNumber)}
-                          className={`w-full rounded-lg border bg-zinc-950/90 py-3 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all ${
+                          className={`w-full rounded-lg border bg-[#070908] py-3 pl-10 pr-4 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 transition-all ${
                             errors.phoneNumber
-                              ? 'border-red-500 focus:ring-red-500/30'
-                              : 'border-slate-700/80 focus:border-amber-400/70 focus:ring-amber-400/20'
+                              ? 'border-rose-500 focus:ring-rose-500/25'
+                              : 'border-white/15 focus:border-[#7ca38b] focus:ring-[#7ca38b]/20'
                           }`}
                         />
                       </div>
                       {errors.phoneNumber && (
-                        <p className="mt-1.5 text-xs text-red-400">{errors.phoneNumber}</p>
+                        <p className="mt-1.5 text-xs text-rose-300">{errors.phoneNumber}</p>
                       )}
                     </div>
                   </div>
 
-                  {/* Favourite Character Dropdown */}
-                  <div>
-                    <label
-                      htmlFor="favouriteCharacter"
-                      className="block text-xs font-bold uppercase tracking-[0.14em] text-slate-200 mb-2"
-                    >
-                      Favourite Character
-                    </label>
-                    <select
-                      id="favouriteCharacter"
-                      name="favouriteCharacter"
-                      value={values.favouriteCharacter}
-                      onChange={(e) =>
-                        updateField(
-                          'favouriteCharacter',
-                          e.target.value as FavouriteCharacterOption,
-                        )
-                      }
-                      className="w-full rounded-lg border border-slate-700/80 bg-zinc-950/90 px-4 py-3 text-sm text-white focus:border-amber-400/70 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all cursor-pointer"
-                    >
-                      {CHARACTER_OPTIONS.map((char) => (
-                        <option key={char} value={char} className="bg-zinc-950 text-white">
-                          {char}
-                        </option>
-                      ))}
-                    </select>
+                  {/* Event Location & Favourite Character grid */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                    <div>
+                      <label
+                        htmlFor="eventLocation"
+                        className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-200 mb-2"
+                      >
+                        Event Location <span className="text-[#9cb8a6]">*</span>
+                      </label>
+                      <div className="relative">
+                        <MapPin className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+                        <select
+                          id="eventLocation"
+                          name="eventLocation"
+                          required
+                          value={values.eventLocation}
+                          onChange={(e) =>
+                            updateField('eventLocation', e.target.value as EventLocationCity | '')
+                          }
+                          onBlur={() => handleBlur('eventLocation')}
+                          aria-invalid={Boolean(errors.eventLocation)}
+                          className={`w-full rounded-lg border bg-[#070908] py-3 pl-10 pr-4 text-sm text-white focus:outline-none focus:ring-2 transition-all cursor-pointer ${
+                            errors.eventLocation
+                              ? 'border-rose-500 focus:ring-rose-500/25'
+                              : 'border-white/15 focus:border-[#7ca38b] focus:ring-[#7ca38b]/20'
+                          }`}
+                        >
+                          <option value="" className="bg-[#070908] text-slate-400">
+                            Select event city...
+                          </option>
+                          {LOCATION_OPTIONS.map((city) => (
+                            <option key={city} value={city} className="bg-[#070908] text-white">
+                              {city}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {errors.eventLocation && (
+                        <p className="mt-1.5 text-xs text-rose-300">{errors.eventLocation}</p>
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="favouriteCharacter"
+                        className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-200 mb-2"
+                      >
+                        Favourite Character
+                      </label>
+                      <select
+                        id="favouriteCharacter"
+                        name="favouriteCharacter"
+                        value={values.favouriteCharacter}
+                        onChange={(e) =>
+                          updateField(
+                            'favouriteCharacter',
+                            e.target.value as FavouriteCharacterOption,
+                          )
+                        }
+                        className="w-full rounded-lg border border-white/15 bg-[#070908] px-4 py-3 text-sm text-white focus:border-[#7ca38b] focus:outline-none focus:ring-2 focus:ring-[#7ca38b]/20 transition-all cursor-pointer"
+                      >
+                        {CHARACTER_OPTIONS.map((char) => (
+                          <option key={char} value={char} className="bg-[#070908] text-white">
+                            {char}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
 
                   {/* Event Preference Radio Buttons */}
                   <fieldset>
-                    <legend className="block text-xs font-bold uppercase tracking-[0.14em] text-slate-200 mb-2.5">
+                    <legend className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-200 mb-2.5">
                       Event Preference
                     </legend>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -530,8 +570,8 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
                             key={option}
                             className={`flex items-center justify-between rounded-lg border px-4 py-3.5 cursor-pointer transition-all ${
                               checked
-                                ? 'border-red-500/80 bg-red-950/40 text-white shadow-[0_0_20px_rgba(220,38,38,0.2)]'
-                                : 'border-slate-700/80 bg-zinc-950/80 text-slate-300 hover:border-slate-500'
+                                ? 'border-[#7ca38b]/75 bg-[#16221b] text-white'
+                                : 'border-white/15 bg-[#070908] text-slate-300 hover:border-white/30'
                             }`}
                           >
                             <div className="flex items-center gap-3">
@@ -541,7 +581,7 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
                                 value={option}
                                 checked={checked}
                                 onChange={() => updateField('eventPreference', option)}
-                                className="h-4 w-4 accent-red-600 cursor-pointer"
+                                className="h-4 w-4 accent-[#5c8970] cursor-pointer"
                               />
                               <div>
                                 <span className="block text-sm font-semibold">{option}</span>
@@ -553,9 +593,9 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
                               </div>
                             </div>
                             {option === 'Online' ? (
-                              <Video className="h-4 w-4 text-amber-300/80" />
+                              <Video className="h-4 w-4 text-[#9cb8a6]" />
                             ) : (
-                              <MapPin className="h-4 w-4 text-red-400/80" />
+                              <MapPin className="h-4 w-4 text-[#9cb8a6]" />
                             )}
                           </label>
                         );
@@ -568,7 +608,7 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
                     <div className="flex items-center justify-between mb-2">
                       <label
                         htmlFor="reasonToJoin"
-                        className="block text-xs font-bold uppercase tracking-[0.14em] text-slate-200"
+                        className="block text-xs font-semibold uppercase tracking-[0.14em] text-slate-200"
                       >
                         Why do you want to join?{' '}
                         <span className="text-slate-400 font-normal normal-case">(Optional)</span>
@@ -585,7 +625,7 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
                       placeholder="Share your favorite Avengers moment or what excites you most about Doomsday..."
                       value={values.reasonToJoin}
                       onChange={(e) => updateField('reasonToJoin', e.target.value)}
-                      className="w-full rounded-lg border border-slate-700/80 bg-zinc-950/90 px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-amber-400/70 focus:outline-none focus:ring-2 focus:ring-amber-400/20 transition-all resize-y"
+                      className="w-full rounded-lg border border-white/15 bg-[#070908] px-4 py-3 text-sm text-white placeholder:text-slate-500 focus:border-[#7ca38b] focus:outline-none focus:ring-2 focus:ring-[#7ca38b]/20 transition-all resize-y"
                     />
                   </div>
 
@@ -600,15 +640,15 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
                         onChange={(e) => updateField('agreedToParticipate', e.target.checked)}
                         onBlur={() => handleBlur('agreedToParticipate')}
                         aria-invalid={Boolean(errors.agreedToParticipate)}
-                        className="mt-0.5 h-4 w-4 rounded border-slate-600 bg-zinc-950 accent-red-600 cursor-pointer"
+                        className="mt-0.5 h-4 w-4 rounded border-white/25 bg-[#070908] accent-[#5c8970] cursor-pointer"
                       />
                       <span className="text-xs sm:text-sm text-slate-200">
                         I agree to participate in this fan event.{' '}
-                        <span className="text-red-400">*</span>
+                        <span className="text-[#9cb8a6]">*</span>
                       </span>
                     </label>
                     {errors.agreedToParticipate && (
-                      <p className="mt-1.5 text-xs text-red-400">{errors.agreedToParticipate}</p>
+                      <p className="mt-1.5 text-xs text-rose-300">{errors.agreedToParticipate}</p>
                     )}
                   </div>
 
@@ -616,16 +656,16 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="group flex w-full items-center justify-center gap-2.5 rounded-lg bg-gradient-to-r from-red-700 via-red-600 to-red-800 px-6 py-4 text-sm font-extrabold uppercase tracking-[0.18em] text-white border border-red-400/50 shadow-[0_0_28px_rgba(220,38,38,0.45)] transition-all duration-300 hover:shadow-[0_0_40px_rgba(239,68,68,0.75)] hover:border-amber-300/70 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                    className="group flex w-full items-center justify-center gap-2.5 rounded-lg border border-[#84a993]/55 bg-gradient-to-r from-[#1d2c24] via-[#273d31] to-[#1b2922] px-6 py-4 text-sm font-bold uppercase tracking-[0.18em] text-white shadow-[0_10px_28px_rgba(0,0,0,0.6)] transition-all duration-300 hover:border-[#b5d0bf] hover:from-[#24382d] hover:to-[#22342a] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                   >
                     {isSubmitting ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin text-amber-300" />
+                        <Loader2 className="h-4 w-4 animate-spin text-[#b4cbbd]" />
                         <span>SUBMITTING REGISTRATION...</span>
                       </>
                     ) : (
                       <>
-                        <Send className="h-4 w-4 text-amber-300 transition-transform duration-300 group-hover:translate-x-0.5" />
+                        <Send className="h-4 w-4 text-[#b4cbbd] transition-transform duration-300 group-hover:translate-x-0.5" />
                         <span>REGISTER NOW</span>
                       </>
                     )}

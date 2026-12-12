@@ -1,44 +1,31 @@
 import type { FanRegistrationPayload } from '../types/portal';
 
 /**
- * Configurable n8n Webhook URL.
- * Uses `VITE_N8N_WEBHOOK_URL` when set in `.env`, defaulting to the configured
- * n8n Cloud Webhook endpoint for Fan Event registrations.
+ * Production n8n Webhook URL for Fan Event registrations.
  */
-export const N8N_WEBHOOK_URL: string =
-  import.meta.env.VITE_N8N_WEBHOOK_URL?.trim() ||
-  'https://venkyu.app.n8n.cloud/webhook/72c8a4e3-6b84-401b-9f0d-756dec638955';
+export const N8N_WEBHOOK_URL =
+  'https://venkyu.app.n8n.cloud/webhook/c02127ee-33a2-4476-8164-e35d32337acf';
 
 export function isWebhookConfigured(): boolean {
-  return (
-    Boolean(N8N_WEBHOOK_URL) &&
-    N8N_WEBHOOK_URL !== 'YOUR_N8N_WEBHOOK_URL_HERE' &&
-    /^https?:\/\//i.test(N8N_WEBHOOK_URL)
-  );
+  return /^https?:\/\//i.test(N8N_WEBHOOK_URL);
 }
 
 export interface SubmissionResult {
-  mode: 'webhook' | 'preview';
-  statusCode?: number;
+  mode: 'webhook';
+  statusCode: number;
 }
 
 /**
- * Sends structured fan event registration data to the configured n8n webhook
- * via an HTTP POST JSON request.
+ * Sends fan event registration data to the production n8n webhook
+ * via an HTTP POST request with Content-Type: application/json.
  *
- * When the webhook URL is still the unconfigured placeholder, it simulates an
- * async local preview submission so the UI flow can be tested safely.
- * If a real webhook URL is configured and returns a non-OK status or network
- * failure, this throws an error and the UI will NOT display a success message.
+ * Checks `response.ok` before resolving; throws a descriptive error on
+ * network/CORS failures or non-2xx HTTP responses so the UI never displays
+ * a false success state.
  */
 export async function submitRegistrationToWebhook(
   payload: FanRegistrationPayload,
 ): Promise<SubmissionResult> {
-  if (!isWebhookConfigured()) {
-    await new Promise((resolve) => setTimeout(resolve, 900));
-    return { mode: 'preview' };
-  }
-
   let response: Response;
   try {
     response = await fetch(N8N_WEBHOOK_URL, {
@@ -49,15 +36,24 @@ export async function submitRegistrationToWebhook(
       body: JSON.stringify(payload),
     });
   } catch (err) {
-    const detail = err instanceof Error ? err.message : 'Network error';
+    const detail = err instanceof Error ? err.message : 'Network or CORS error';
     throw new Error(
-      `Could not reach the registration webhook (${detail}). Ensure the n8n workflow is Active/Published, uses HTTP POST, and allows CORS (*).`,
+      `Unable to connect to the registration webhook (${detail}). Verify that your n8n workflow is Active and allows this origin in Allowed Origins (CORS).`,
     );
   }
 
   if (!response.ok) {
+    let serverDetail = '';
+    try {
+      const text = await response.text();
+      if (text) {
+        serverDetail = ` (${text.slice(0, 180)})`;
+      }
+    } catch {
+      // Ignore body read error and fall back to status code message
+    }
     throw new Error(
-      `Webhook request failed with status ${response.status}. Please try again later.`,
+      `Webhook request failed with HTTP ${response.status}${serverDetail}. Please try again.`,
     );
   }
 

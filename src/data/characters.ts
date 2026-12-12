@@ -1,69 +1,131 @@
-import type { CharacterProfile } from '../types/portal';
+import type { FavouriteCharacterOption } from '../types/portal';
 
-export const CHARACTERS: CharacterProfile[] = [
+export type CharacterGroup = 'Doctor Doom' | 'Avengers' | 'Fantastic Four' | 'Multiverse';
+
+export interface CharacterShowcaseItem {
+  id: string;
+  name: string;
+  subtitle: string;
+  group: CharacterGroup;
+  statusLabel: string;
+  isConfirmed: boolean;
+  image: string;
+  imagePosition?: string;
+  description: string;
+  registerOption: FavouriteCharacterOption;
+}
+
+export const CHARACTER_GROUPS: Array<'All' | CharacterGroup> = [
+  'All',
+  'Doctor Doom',
+  'Avengers',
+  'Fantastic Four',
+  'Multiverse',
+];
+
+export const CHARACTERS: CharacterShowcaseItem[] = [
   {
     id: 'doctor-doom',
     name: 'Doctor Doom',
-    alias: 'Victor von Doom',
+    subtitle: 'Victor von Doom',
+    group: 'Doctor Doom',
+    statusLabel: 'Confirmed Cast · Robert Downey Jr.',
+    isConfirmed: true,
     image: '/images/char-doom.jpg',
-    status: 'confirmed',
-    statusLabel: 'Officially Announced',
+    imagePosition: 'object-top',
     description:
-      'Armored sovereign and master of both arcane arts and advanced science. Marvel Studios officially announced Robert Downey Jr. in the role.',
-    fanNote:
-      'Fan Portal Note: Plot motivations and comic-inspired multiversal arcs remain unconfirmed by the studio.',
-    accentColor: 'crimson',
-  },
-  {
-    id: 'doctor-strange',
-    name: 'Doctor Strange',
-    alias: 'Stephen Strange',
-    image: '/images/char-strange.svg',
-    status: 'speculative',
-    statusLabel: 'Speculative / Fan Spotlight',
-    description:
-      'Master of the Mystic Arts who guards Earth against dimensional fractures and multiversal threats.',
-    fanNote:
-      'Speculative Content: Included as a fan-favorite character spotlight; official role in this film is not confirmed here.',
-    accentColor: 'gold',
-  },
-  {
-    id: 'thor',
-    name: 'Thor',
-    alias: 'God of Thunder',
-    image: '/images/char-thor.jpg',
-    status: 'confirmed',
-    statusLabel: 'Officially Announced',
-    description:
-      'Asgardian warrior and veteran Avenger wielding cosmic storm power. Chris Hemsworth was confirmed in Marvel Studios’ ensemble reveal.',
-    fanNote:
-      'Fan Portal Note: Specific storyline details and battle alliances remain officially undisclosed.',
-    accentColor: 'silver',
+      'Armored sovereign and master of science and sorcery. Officially announced by Marvel Studios as the central adversary.',
+    registerOption: 'Doctor Doom',
   },
   {
     id: 'captain-america',
     name: 'Captain America',
-    alias: 'Sam Wilson',
-    image: '/images/char-captain.svg',
-    status: 'confirmed',
-    statusLabel: 'Officially Announced',
+    subtitle: 'Sam Wilson · Avengers',
+    group: 'Avengers',
+    statusLabel: 'Confirmed Cast · Anthony Mackie',
+    isConfirmed: true,
+    image: '/images/char-captain.jpg',
+    imagePosition: 'object-top',
     description:
-      'Bearing the iconic shield and tactical wings, leading the next generation of heroes. Anthony Mackie was confirmed in the cast lineup.',
-    fanNote:
-      'Fan Portal Note: Team roster dynamics and mission objectives are fan speculation until official release.',
-    accentColor: 'crimson',
+      'Sentinel bearing the shield and tactical wings, officially confirmed among the Avengers ensemble.',
+    registerOption: 'Captain America',
+  },
+  {
+    id: 'thor',
+    name: 'Thor',
+    subtitle: 'God of Thunder · Avengers',
+    group: 'Avengers',
+    statusLabel: 'Confirmed Cast · Chris Hemsworth',
+    isConfirmed: true,
+    image: '/images/char-thor.jpg',
+    imagePosition: 'object-top',
+    description:
+      'Veteran Asgardian warrior wielding storm power, confirmed to return in Marvel Studios’ ensemble reveal.',
+    registerOption: 'Thor',
+  },
+  {
+    id: 'reed-richards',
+    name: 'Reed Richards',
+    subtitle: 'Mister Fantastic · Fantastic Four',
+    group: 'Fantastic Four',
+    statusLabel: 'Confirmed Cast · Pedro Pascal',
+    isConfirmed: true,
+    image: '/images/char-reed.jpg',
+    imagePosition: 'object-top',
+    description:
+      'Brilliant scientific visionary and leader of the Fantastic Four, confirmed in the official cast rollout.',
+    registerOption: 'Other',
+  },
+  {
+    id: 'sue-storm',
+    name: 'Sue Storm',
+    subtitle: 'Invisible Woman · Fantastic Four',
+    group: 'Fantastic Four',
+    statusLabel: 'Confirmed Cast · Vanessa Kirby',
+    isConfirmed: true,
+    image: '/images/char-sue.jpg',
+    imagePosition: 'object-top',
+    description:
+      'Strategic heart of the Fantastic Four wielding force fields and invisibility, confirmed in the cast lineup.',
+    registerOption: 'Other',
+  },
+  {
+    id: 'johnny-storm',
+    name: 'Johnny Storm',
+    subtitle: 'Human Torch · Fantastic Four',
+    group: 'Fantastic Four',
+    statusLabel: 'Confirmed Cast · Joseph Quinn',
+    isConfirmed: true,
+    image: '/images/char-johnny.jpg',
+    imagePosition: 'object-top',
+    description:
+      'High-flying pyrokinetic member of the Fantastic Four, confirmed alongside the ensemble cast.',
+    registerOption: 'Other',
+  },
+  {
+    id: 'doctor-strange',
+    name: 'Doctor Strange',
+    subtitle: 'Master of the Mystic Arts',
+    group: 'Multiverse',
+    statusLabel: 'Fan Spotlight · Unconfirmed Role',
+    isConfirmed: false,
+    image: '/images/char-strange.jpg',
+    imagePosition: 'object-top',
+    description:
+      'Guardian of Earth against dimensional fractures. Featured here as a fan spotlight; involvement remains unconfirmed.',
+    registerOption: 'Doctor Strange',
   },
   {
     id: 'loki',
     name: 'Loki',
-    alias: 'God of Stories',
+    subtitle: 'God of Stories',
+    group: 'Multiverse',
+    statusLabel: 'Fan Spotlight · Unconfirmed Role',
+    isConfirmed: false,
     image: '/images/char-loki.jpg',
-    status: 'speculative',
-    statusLabel: 'Speculative / Fan Spotlight',
+    imagePosition: 'object-top',
     description:
-      'Keeper of the branching multiverse timelines, widely discussed by fans as a pivotal cosmic figure.',
-    fanNote:
-      'Speculative Content: Featured for fan lore discussion; official film appearance and plot involvement remain unverified.',
-    accentColor: 'gold',
+      'Keeper of branching timelines across the multiverse. Highlighted for fan discussion without confirmed casting.',
+    registerOption: 'Loki',
   },
 ];
