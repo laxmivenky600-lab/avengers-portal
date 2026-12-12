@@ -7,7 +7,7 @@ import type { FanRegistrationPayload } from '../types/portal';
  */
 export const N8N_WEBHOOK_URL: string =
   import.meta.env.VITE_N8N_WEBHOOK_URL?.trim() ||
-  'https://venkyu.app.n8n.cloud/webhook/Avengers';
+  'https://venkyu.app.n8n.cloud/webhook/72c8a4e3-6b84-401b-9f0d-756dec638955';
 
 export function isWebhookConfigured(): boolean {
   return (
