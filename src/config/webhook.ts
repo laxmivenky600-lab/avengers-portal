@@ -39,14 +39,21 @@ export async function submitRegistrationToWebhook(
     return { mode: 'preview' };
   }
 
-  const response = await fetch(N8N_WEBHOOK_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-    },
-    body: JSON.stringify(payload),
-  });
+  let response: Response;
+  try {
+    response = await fetch(N8N_WEBHOOK_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload),
+    });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : 'Network error';
+    throw new Error(
+      `Could not reach the registration webhook (${detail}). Ensure the n8n workflow is Active/Published, uses HTTP POST, and allows CORS (*).`,
+    );
+  }
 
   if (!response.ok) {
     throw new Error(
