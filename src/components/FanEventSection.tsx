@@ -150,6 +150,13 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
       return;
     }
 
+    const now = new Date();
+    const localDate = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+    ].join('-');
+
     const payload: FanRegistrationPayload = {
       fullName: values.fullName.trim(),
       email: values.email.trim(),
@@ -158,7 +165,8 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
       eventPreference: values.eventPreference,
       reasonToJoin: values.reasonToJoin.trim(),
       agreedToParticipate: values.agreedToParticipate,
-      submittedAt: new Date().toISOString(),
+      date: localDate,
+      submittedAt: now.toISOString(),
       sourcePortal: 'avengers-doomsday-fan-portal',
     };
 
@@ -334,11 +342,15 @@ export function FanEventSection({ preselectedCharacter }: FanEventSectionProps) 
                         {submittedPayload.favouriteCharacter}
                       </span>
                     </div>
-                    <div className="flex justify-between gap-4">
+                    <div className="flex justify-between gap-4 border-b border-white/5 pb-2">
                       <span className="text-slate-400">Event Preference</span>
                       <span className="font-semibold text-red-300">
                         {submittedPayload.eventPreference}
                       </span>
+                    </div>
+                    <div className="flex justify-between gap-4">
+                      <span className="text-slate-400">Submission Date</span>
+                      <span className="font-medium text-slate-100">{submittedPayload.date}</span>
                     </div>
                   </div>
 

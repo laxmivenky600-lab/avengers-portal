@@ -52,6 +52,7 @@ export interface FanRegistrationPayload {
   eventPreference: EventPreferenceOption;
   reasonToJoin: string;
   agreedToParticipate: boolean;
+  date: string;
   submittedAt: string;
   sourcePortal: 'avengers-doomsday-fan-portal';
 }
